@@ -14,7 +14,7 @@
  * state. We never store them separately — they update automatically.
  */
 
-import { Coffee, Play, Pause, RotateCcw, Target, Trophy } from 'lucide-react';
+import { Play, Pause, RotateCcw, Target, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { useTaskContext } from '../context/TaskContext';
 import {

@@ -26,21 +26,13 @@ interface Props {
   tasks: Task[];
 }
 
-const STATUS_PIE_COLORS  = ['#6366f1', '#f59e0b', '#10b981'];
-const PRIORITY_PIE_COLORS = ['#94a3b8', '#3b82f6', '#f97316', '#ef4444'];
+const STATUS_PIE_COLORS = ['#6366f1', '#f59e0b', '#10b981'];
 
 export default function DashboardCharts({ weeklyData, tasks }: Props) {
   const statusData = [
     { name: 'In Progress', value: tasks.filter((t) => t.status === 'in_progress').length },
     { name: 'To Do',       value: tasks.filter((t) => t.status === 'todo').length },
     { name: 'Completed',   value: tasks.filter((t) => t.status === 'completed').length },
-  ].filter((d) => d.value > 0);
-
-  const priorityData = [
-    { name: 'Low',    value: tasks.filter((t) => t.priority === 'low').length },
-    { name: 'Medium', value: tasks.filter((t) => t.priority === 'medium').length },
-    { name: 'High',   value: tasks.filter((t) => t.priority === 'high').length },
-    { name: 'Urgent', value: tasks.filter((t) => t.priority === 'urgent').length },
   ].filter((d) => d.value > 0);
 
   return (

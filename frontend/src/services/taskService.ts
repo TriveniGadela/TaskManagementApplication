@@ -1,42 +1,60 @@
 /**
  * taskService.ts  –  Real API calls
- *
- * LEARNING NOTE:
- * This file has the EXACT same function signatures as mockTaskService.ts.
- * When your teammate's backend is ready, change the import in useTasks.ts
- * from mockTaskService to taskService. Nothing else changes.
- *
- * ⚠️  IMPORTANT: Confirm the exact endpoint paths and response shapes with
- * your backend teammate before switching. The paths below are proposals.
  */
 
-import type { Task, TaskFormData } from '../types/task';
+import type { ApiResponse, Priority, Status, Task, TaskFormData } from '../types/task';
 import api from './api';
 
+export interface TaskQueryParams {
+  status?: Status | 'all';
+  priority?: Priority | 'all';
+  search?: string;
+  scope?: 'all' | 'assigned' | 'created' | 'completed' | 'overdue';
+  sortBy?: 'dueDate' | 'priority' | 'createdAt' | 'title';
+  sortOrder?: 'asc' | 'desc';
+  page?: number;
+  limit?: number;
+}
+
 export const taskService = {
-  getAll: async (): Promise<Task[]> => {
-    const res = await api.get<Task[]>('/api/tasks');
+  getAll: async (params?: TaskQueryParams): Promise<Task[]> => {
+    const res = await api.get<ApiResponse<Task[]>>('/api/tasks', {
+      params: { limit: 200, ...params },
+    });
+    return res.data.data;
+  },
+
+  getPaginated: async (params?: TaskQueryParams): Promise<ApiResponse<Task[]>> => {
+    const res = await api.get<ApiResponse<Task[]>>('/api/tasks', { params });
     return res.data;
   },
 
   getById: async (id: string): Promise<Task> => {
-    const res = await api.get<Task>(`/api/tasks/${id}`);
-    return res.data;
+    const res = await api.get<ApiResponse<Task>>(`/api/tasks/${id}`);
+    return res.data.data;
   },
 
   create: async (data: TaskFormData): Promise<Task> => {
-    const res = await api.post<Task>('/api/tasks', data);
-    return res.data;
+    const res = await api.post<ApiResponse<Task>>('/api/tasks', data);
+    return res.data.data;
   },
 
   update: async (id: string, data: TaskFormData): Promise<Task> => {
-    const res = await api.put<Task>(`/api/tasks/${id}`, data);
-    return res.data;
+    const res = await api.put<ApiResponse<Task>>(`/api/tasks/${id}`, data);
+    return res.data.data;
   },
 
   updateStatus: async (id: string, status: Task['status']): Promise<Task> => {
-    const res = await api.patch<Task>(`/api/tasks/${id}/status`, { status });
-    return res.data;
+    const res = await api.patch<ApiResponse<Task>>(`/api/tasks/${id}/status`, { status });
+    return res.data.data;
+  },
+
+  assign: async (
+    id: string,
+    payload: { assignedTo?: string | null; assignee?: string }
+  ): Promise<Task> => {
+    const res = await api.patch<ApiResponse<Task>>(`/api/tasks/${id}/assign`, payload);
+    return res.data.data;
   },
 
   delete: async (id: string): Promise<void> => {

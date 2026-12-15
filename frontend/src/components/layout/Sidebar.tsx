@@ -1,36 +1,36 @@
 /**
  * Sidebar.tsx
- *
- * LEARNING NOTE – React Router NavLink:
- * NavLink is like <a> but it knows if its route is currently active.
- * We use the `isActive` callback to apply different styles to the active link.
- *
- * LEARNING NOTE – Props for mobile:
- * The parent (AppShell) controls whether the sidebar is open on mobile by
- * passing `isOpen` and `onClose` props. This keeps the sidebar "dumb" –
- * it doesn't manage its own visibility.
  */
 
 import {
+  Bell,
   Calendar,
+  CheckCheck,
   CheckSquare,
   Kanban,
   LayoutDashboard,
+  LogOut,
   Settings,
   Timer,
   X,
   Zap,
 } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import toast from 'react-hot-toast';
+import { NavLink, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import { formatTime, useTimer } from '../../context/TimerContext';
+import { notificationService } from '../../services/notificationService';
+import type { AppNotification } from '../../types/auth';
+import Modal from '../common/Modal';
 
 const NAV_ITEMS = [
-  { to: '/',         label: 'Dashboard',   icon: LayoutDashboard },
-  { to: '/tasks',    label: 'My Tasks',    icon: CheckSquare },
-  { to: '/kanban',   label: 'Task Board',  icon: Kanban },
-  { to: '/calendar', label: 'Calendar',    icon: Calendar },
-  { to: '/timer',    label: 'Focus Timer', icon: Timer },
-  { to: '/settings', label: 'Settings',    icon: Settings },
+  { to: '/', label: 'Dashboard', icon: LayoutDashboard },
+  { to: '/tasks', label: 'My Tasks', icon: CheckSquare },
+  { to: '/kanban', label: 'Task Board', icon: Kanban },
+  { to: '/calendar', label: 'Calendar', icon: Calendar },
+  { to: '/timer', label: 'Focus Timer', icon: Timer },
+  { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
 interface SidebarProps {
@@ -40,6 +40,64 @@ interface SidebarProps {
 
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { secondsLeft, isRunning, mode } = useTimer();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      const res = await notificationService.list();
+      setNotifications(res.notifications);
+      setUnreadCount(res.unreadCount);
+    } catch {
+      // Silently ignore background notification polling errors
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadNotifications();
+  }, [loadNotifications]);
+
+  const handleOpenNotifications = () => {
+    setNotifOpen(true);
+    void loadNotifications();
+  };
+
+  const handleMarkRead = async (id: string) => {
+    try {
+      await notificationService.markAsRead(id);
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === id ? { ...n, isRead: true } : n))
+      );
+      setUnreadCount((c) => Math.max(0, c - 1));
+    } catch {
+      toast.error('Failed to update notification');
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await notificationService.markAllAsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setUnreadCount(0);
+    } catch {
+      toast.error('Failed to mark all notifications as read');
+    }
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    toast.success('Signed out');
+    navigate('/login', { replace: true });
+  };
+
+  const displayName = user?.fullName ?? 'User';
+  const displaySub = user?.company || user?.role || 'Shnoor LLC';
+  const avatarInitial = displayName[0]?.toUpperCase() ?? 'U';
+
   return (
     <>
       {/* Mobile overlay */}
@@ -66,12 +124,26 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             </div>
             <span className="text-lg font-bold text-slate-800 tracking-tight">TaskFlow</span>
           </div>
-          <button
-            onClick={onClose}
-            className="lg:hidden p-1 rounded-lg hover:bg-slate-100 text-slate-400"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            <button
+              onClick={handleOpenNotifications}
+              className="relative p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-indigo-600 transition-colors"
+              aria-label="Notifications"
+            >
+              <Bell className="w-4.5 h-4.5" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 min-w-4 h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </span>
+              )}
+            </button>
+            <button
+              onClick={onClose}
+              className="lg:hidden p-1 rounded-lg hover:bg-slate-100 text-slate-400"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Navigation */}
@@ -117,15 +189,74 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-white text-sm font-semibold shrink-0">
-              A
+              {avatarInitial}
             </div>
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-slate-800 truncate">Anil K.</p>
-              <p className="text-xs text-slate-400 truncate">Shnoor LLC</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-medium text-slate-800 truncate">{displayName}</p>
+              <p className="text-xs text-slate-400 truncate">
+                {displaySub} {user?.role ? `· ${user.role}` : ''}
+              </p>
             </div>
+            <button
+              onClick={handleLogout}
+              className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition-colors"
+              aria-label="Sign out"
+              title="Sign out"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </aside>
+
+      {notifOpen && (
+        <Modal title="Notifications" onClose={() => setNotifOpen(false)}>
+          <div className="space-y-3">
+            {unreadCount > 0 && (
+              <div className="flex justify-end">
+                <button
+                  onClick={handleMarkAllRead}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:underline"
+                >
+                  <CheckCheck className="w-3.5 h-3.5" />
+                  Mark all as read
+                </button>
+              </div>
+            )}
+            {notifications.length === 0 ? (
+              <p className="text-sm text-slate-400 text-center py-6">
+                No notifications yet.
+              </p>
+            ) : (
+              <ul className="divide-y divide-slate-100 max-h-80 overflow-y-auto">
+                {notifications.map((n) => (
+                  <li
+                    key={n.id}
+                    className={`py-3 px-2 rounded-lg flex items-start justify-between gap-3 ${
+                      n.isRead ? 'opacity-70' : 'bg-indigo-50/40'
+                    }`}
+                  >
+                    <div>
+                      <p className="text-sm text-slate-700">{n.message}</p>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {new Date(n.createdAt).toLocaleString()}
+                      </p>
+                    </div>
+                    {!n.isRead && (
+                      <button
+                        onClick={() => handleMarkRead(n.id)}
+                        className="text-xs font-medium text-indigo-600 hover:underline shrink-0"
+                      >
+                        Mark read
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Modal>
+      )}
     </>
   );
 }

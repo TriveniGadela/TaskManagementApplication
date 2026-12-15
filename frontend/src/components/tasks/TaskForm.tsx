@@ -1,54 +1,86 @@
 /**
  * TaskForm.tsx
- *
- * LEARNING NOTE – React Hook Form:
- * `useForm` manages form state, validation and submission without re-rendering
- * the whole component on every keystroke (unlike controlled inputs with useState).
- *
- * Key concepts:
- *  • `register`  – connects an input to the form.
- *  • `handleSubmit` – runs validation then calls our onSubmit function.
- *  • `formState.errors` – contains validation error messages.
- *  • `watch` – reads a field value live (used to validate dueDate > startDate).
- *  • `reset` – pre-fills the form when editing an existing task.
  */
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { userService } from '../../services/userService';
+import type { TeamMember } from '../../types/auth';
 import type { Task, TaskFormData } from '../../types/task';
 
 interface TaskFormProps {
-  initial?: Task;
+  initial?: Partial<Task>;
   onSubmit: (data: TaskFormData) => Promise<void>;
   onCancel: () => void;
 }
 
 const PRIORITIES = ['low', 'medium', 'high', 'urgent'] as const;
-const STATUSES   = ['todo', 'in_progress', 'completed'] as const;
+const STATUSES = ['todo', 'in_progress', 'completed'] as const;
 
 const STATUS_LABELS = { todo: 'To Do', in_progress: 'In Progress', completed: 'Completed' };
 const PRIORITY_LABELS = { low: 'Low', medium: 'Medium', high: 'High', urgent: 'Urgent' };
 
 export default function TaskForm({ initial, onSubmit, onCancel }: TaskFormProps) {
+  const [team, setTeam] = useState<TeamMember[]>([]);
+
   const {
     register,
     handleSubmit,
     watch,
     reset,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<TaskFormData>({
     defaultValues: initial ?? {
-      title: '', description: '', priority: 'medium',
-      status: 'todo', assignee: '',
+      title: '',
+      description: '',
+      priority: 'medium',
+      status: 'todo',
+      assignee: '',
+      assignedTo: null,
       startDate: new Date().toISOString().split('T')[0],
       dueDate: '',
     },
   });
 
-  // When editing, pre-fill the form with the existing task's values.
-  useEffect(() => { if (initial) reset(initial); }, [initial, reset]);
+  useEffect(() => {
+    if (initial) {
+      reset({
+        title: initial.title,
+        description: initial.description,
+        priority: initial.priority,
+        status: initial.status,
+        assignee: initial.assignee,
+        assignedTo: initial.assignedTo ?? null,
+        startDate: initial.startDate,
+        dueDate: initial.dueDate,
+      });
+    }
+  }, [initial, reset]);
+
+  useEffect(() => {
+    userService
+      .getDirectory()
+      .then(setTeam)
+      .catch(() => {
+        // Keep form usable even if directory fetch fails
+      });
+  }, []);
 
   const startDate = watch('startDate');
+  const assignedToValue = watch('assignedTo');
+
+  const handleMemberSelect = (userId: string) => {
+    if (!userId) {
+      setValue('assignedTo', null);
+      return;
+    }
+    const member = team.find((m) => m.id === userId);
+    setValue('assignedTo', userId);
+    if (member) {
+      setValue('assignee', member.fullName);
+    }
+  };
 
   const inputCls = (hasError: boolean) =>
     `w-full px-3 py-2 rounded-lg border text-sm transition-colors outline-none
@@ -63,11 +95,16 @@ export default function TaskForm({ initial, onSubmit, onCancel }: TaskFormProps)
           Title <span className="text-red-500">*</span>
         </label>
         <input
-          {...register('title', { required: 'Title is required', minLength: { value: 3, message: 'At least 3 characters' } })}
+          {...register('title', {
+            required: 'Title is required',
+            minLength: { value: 3, message: 'At least 3 characters' },
+          })}
           placeholder="Task title"
           className={inputCls(!!errors.title)}
         />
-        {errors.title && <p className="text-xs text-red-500 mt-1">{errors.title.message}</p>}
+        {errors.title && (
+          <p className="text-xs text-red-500 mt-1">{errors.title.message}</p>
+        )}
       </div>
 
       {/* Description */}
@@ -87,7 +124,9 @@ export default function TaskForm({ initial, onSubmit, onCancel }: TaskFormProps)
           <label className="block text-sm font-medium text-slate-700 mb-1">Priority</label>
           <select {...register('priority')} className={inputCls(false)}>
             {PRIORITIES.map((p) => (
-              <option key={p} value={p}>{PRIORITY_LABELS[p]}</option>
+              <option key={p} value={p}>
+                {PRIORITY_LABELS[p]}
+              </option>
             ))}
           </select>
         </div>
@@ -95,20 +134,45 @@ export default function TaskForm({ initial, onSubmit, onCancel }: TaskFormProps)
           <label className="block text-sm font-medium text-slate-700 mb-1">Status</label>
           <select {...register('status')} className={inputCls(false)}>
             {STATUSES.map((s) => (
-              <option key={s} value={s}>{STATUS_LABELS[s]}</option>
+              <option key={s} value={s}>
+                {STATUS_LABELS[s]}
+              </option>
             ))}
           </select>
         </div>
       </div>
 
       {/* Assignee */}
-      <div>
-        <label className="block text-sm font-medium text-slate-700 mb-1">Assignee</label>
-        <input
-          {...register('assignee')}
-          placeholder="Name of assignee"
-          className={inputCls(false)}
-        />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {team.length > 0 && (
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-1">
+              Assign Team Member
+            </label>
+            <select
+              value={assignedToValue ?? ''}
+              onChange={(e) => handleMemberSelect(e.target.value)}
+              className={inputCls(false)}
+            >
+              <option value="">Unassigned / Custom</option>
+              {team.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.fullName} ({m.role})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        <div className={team.length > 0 ? '' : 'sm:col-span-2'}>
+          <label className="block text-sm font-medium text-slate-700 mb-1">
+            Assignee Name
+          </label>
+          <input
+            {...register('assignee')}
+            placeholder="Name of assignee"
+            className={inputCls(false)}
+          />
+        </div>
       </div>
 
       {/* Start date + Due date */}
@@ -130,7 +194,9 @@ export default function TaskForm({ initial, onSubmit, onCancel }: TaskFormProps)
             })}
             className={inputCls(!!errors.dueDate)}
           />
-          {errors.dueDate && <p className="text-xs text-red-500 mt-1">{errors.dueDate.message}</p>}
+          {errors.dueDate && (
+            <p className="text-xs text-red-500 mt-1">{errors.dueDate.message}</p>
+          )}
         </div>
       </div>
 

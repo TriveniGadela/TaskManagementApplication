@@ -1,28 +1,15 @@
 /**
  * TaskContext.tsx
  *
- * LEARNING NOTE – React Context:
- * Context solves "prop drilling" — passing data through many component layers.
- * Instead, we:
- *  1. Create a Context object with createContext().
- *  2. Wrap the whole app in <TaskProvider> once (in App.tsx).
- *  3. Any component anywhere calls useTaskContext() to read/write tasks.
- *
- * WHY this fixes the shared-state bug:
- * Before, each page called useTasks() independently, creating its own
- * isolated copy of the tasks array. Creating a task on Kanban wouldn't
- * appear on Dashboard. Now there is ONE array, ONE fetch, shared by all.
- *
- * LEARNING NOTE – useContext:
- * useContext(TaskContext) reads the nearest <TaskProvider>'s value.
- * When the provider's state changes, every consumer re-renders automatically.
+ * Shared task state backed by the real REST API (taskService).
+ * Automatically loads tasks when the user is authenticated and resets on logout.
  */
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { mockTaskService as service } from '../services/mockTaskService';
+import { taskService as service } from '../services/taskService';
 import type { Task, TaskFormData } from '../types/task';
+import { useAuth } from './AuthContext';
 
-// ─── Shape of what the context exposes ────────────────────────────────────────
 interface TaskContextValue {
   tasks: Task[];
   loading: boolean;
@@ -36,13 +23,18 @@ interface TaskContextValue {
 
 const TaskContext = createContext<TaskContextValue | null>(null);
 
-// ─── Provider ─────────────────────────────────────────────────────────────────
 export function TaskProvider({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
   const [tasks, setTasks]     = useState<Task[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError]     = useState<string | null>(null);
 
   const fetchTasks = useCallback(async () => {
+    if (!localStorage.getItem('token')) {
+      setTasks([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
@@ -55,8 +47,15 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Fetch once when the app mounts — not on every page navigation.
-  useEffect(() => { fetchTasks(); }, [fetchTasks]);
+  useEffect(() => {
+    if (isAuthenticated) {
+      void fetchTasks();
+    } else {
+      setTasks([]);
+      setError(null);
+      setLoading(false);
+    }
+  }, [isAuthenticated, fetchTasks]);
 
   const createTask = useCallback(async (data: TaskFormData): Promise<Task> => {
     const newTask = await service.create(data);
@@ -81,15 +80,23 @@ export function TaskProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <TaskContext.Provider value={{ tasks, loading, error, fetchTasks, createTask, updateTask, updateTaskStatus, deleteTask }}>
+    <TaskContext.Provider
+      value={{
+        tasks,
+        loading,
+        error,
+        fetchTasks,
+        createTask,
+        updateTask,
+        updateTaskStatus,
+        deleteTask,
+      }}
+    >
       {children}
     </TaskContext.Provider>
   );
 }
 
-// ─── Consumer hook ─────────────────────────────────────────────────────────────
-// Calling useTaskContext() outside a <TaskProvider> is a programming mistake,
-// so we throw a clear error instead of returning undefined silently.
 export function useTaskContext(): TaskContextValue {
   const ctx = useContext(TaskContext);
   if (!ctx) throw new Error('useTaskContext must be used inside <TaskProvider>');
