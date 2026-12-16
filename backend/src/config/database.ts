@@ -1,17 +1,22 @@
+
 import mongoose from 'mongoose';
 import { env } from './env';
 
-export async function connectDatabase(uri: string = env.MONGODB_URI): Promise<typeof mongoose> {
+export async function connectDatabase(
+  uri: string = env.MONGODB_URI
+): Promise<typeof mongoose> {
   mongoose.set('strictQuery', true);
 
   mongoose.connection.on('connected', () => {
     if (env.NODE_ENV !== 'test') {
-      console.info(`[DB] Connected to MongoDB (${mongoose.connection.name})`);
+      console.info(
+        `[DB] Connected to MongoDB (${mongoose.connection.name})`
+      );
     }
   });
 
   mongoose.connection.on('error', (err) => {
-    console.error('[DB] MongoDB connection error:', err.message);
+    console.error('[DB] MongoDB connection error:', err);
   });
 
   mongoose.connection.on('disconnected', () => {
@@ -22,12 +27,24 @@ export async function connectDatabase(uri: string = env.MONGODB_URI): Promise<ty
 
   try {
     return await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 10000,
+      serverSelectionTimeoutMS: 30000,
       socketTimeoutMS: 45000,
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unknown MongoDB error';
-    throw new Error(`Failed to connect to MongoDB: ${message}`);
+    console.error('[DB] Full MongoDB connection error:', err);
+
+    if (err instanceof Error) {
+      console.error('[DB] Error name:', err.name);
+      console.error('[DB] Error message:', err.message);
+
+      if (err.cause) {
+        console.error('[DB] Error cause:', err.cause);
+      }
+    }
+
+    throw new Error(
+      'Failed to connect to MongoDB. Check the detailed logs above.'
+    );
   }
 }
 
