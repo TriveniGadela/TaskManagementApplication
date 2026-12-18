@@ -27,7 +27,7 @@ export default function Dashboard() {
     total:      tasks.length,
     completed:  tasks.filter((t) => t.status === 'completed').length,
     inProgress: tasks.filter((t) => t.status === 'in_progress').length,
-    pending:    tasks.filter((t) => t.status === 'todo').length,
+    todo:       tasks.filter((t) => t.status === 'todo').length,
     overdue:    tasks.filter(isOverdue).length,
   }), [tasks]);
 
