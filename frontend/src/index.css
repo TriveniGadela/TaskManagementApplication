@@ -5,17 +5,52 @@
 
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply antialiased;
+    background-color: var(--color-page);
+    color: var(--color-ink);
   }
 
   :root {
     --sidebar-width: 256px;
+
+    /* ── Figma design tokens ── */
+    --color-primary:      #6847db;
+    --color-primary-dark: #5538c0;
+    --color-primary-soft: #ede9fb;
+    --color-primary-mid:  #9b82ea;
+
+    --color-ink:    #1a1523;   /* main text */
+    --color-muted:  #5f5b73;   /* secondary text */
+    --color-page:   #f5f4fa;   /* page background */
+    --color-line:   #e4e4ee;   /* borders */
+    --color-white:  #ffffff;
   }
 }
 
+/* ── Utility classes for design tokens ───────────────────────────────────────── */
 @layer utilities {
+  /* Text */
+  .text-ink     { color: var(--color-ink); }
+  .text-muted   { color: var(--color-muted); }
+  .text-primary { color: var(--color-primary); }
+
+  /* Backgrounds */
+  .bg-page         { background-color: var(--color-page); }
+  .bg-primary      { background-color: var(--color-primary); }
+  .bg-primary-dark { background-color: var(--color-primary-dark); }
+  .bg-primary-soft { background-color: var(--color-primary-soft); }
+
+  /* Borders */
+  .border-line    { border-color: var(--color-line); }
+  .border-primary { border-color: var(--color-primary); }
+
+  /* Hover variants */
+  .hover\:bg-primary-dark:hover { background-color: var(--color-primary-dark); }
+  .hover\:bg-primary-soft:hover { background-color: var(--color-primary-soft); }
+
+  /* Scrollbar */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: theme(colors.slate.300) transparent;
+    scrollbar-color: var(--color-line) transparent;
   }
 }

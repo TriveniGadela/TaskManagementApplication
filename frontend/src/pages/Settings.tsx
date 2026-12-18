@@ -43,9 +43,7 @@ export default function Settings() {
       userService
         .listUsers()
         .then(setTeamUsers)
-        .catch(() => {
-          // Ignore if unauthorized
-        })
+        .catch(() => {})
         .finally(() => setLoadingTeam(false));
     }
   }, [user?.role]);
@@ -119,30 +117,30 @@ export default function Settings() {
   };
 
   const inputCls =
-    'w-full px-3 py-2 rounded-lg border border-slate-200 text-sm outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-400 transition-colors';
+    'w-full px-3 py-2 rounded-lg border border-line text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors text-ink';
 
   return (
     <div className="p-6 space-y-6 max-w-2xl mx-auto">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Settings</h1>
-        <p className="text-sm text-slate-500 mt-0.5">Manage your profile and preferences</p>
+        <h1 className="text-2xl font-bold text-ink">Settings</h1>
+        <p className="text-sm text-muted mt-0.5">Manage your profile and preferences</p>
       </div>
 
       {/* Profile */}
-      <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+      <section className="bg-white rounded-2xl border border-line shadow-sm p-6">
         <div className="flex items-center gap-3 mb-5">
-          <User className="w-5 h-5 text-indigo-600" />
-          <h2 className="text-base font-semibold text-slate-800">Profile Information</h2>
+          <User className="w-5 h-5 text-primary" />
+          <h2 className="text-base font-semibold text-ink">Profile Information</h2>
         </div>
 
         <form onSubmit={handleSaveProfile} className="space-y-4">
           <div className="flex items-center gap-4 mb-5">
-            <div className="w-16 h-16 rounded-2xl bg-indigo-600 flex items-center justify-center text-white text-2xl font-bold">
+            <div className="w-16 h-16 rounded-2xl bg-primary flex items-center justify-center text-white text-2xl font-bold">
               {name[0]?.toUpperCase() || 'U'}
             </div>
             <div>
-              <p className="font-semibold text-slate-800">{name}</p>
-              <p className="text-sm text-slate-400">
+              <p className="font-semibold text-ink">{name}</p>
+              <p className="text-sm text-muted">
                 {company} {user?.role ? `· ${user.role}` : ''}
               </p>
             </div>
@@ -150,28 +148,19 @@ export default function Settings() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Full Name</label>
+              <label className="block text-sm font-medium text-ink mb-1">Full Name</label>
               <input value={name} onChange={(e) => setName(e.target.value)} className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Email</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className={inputCls}
-              />
+              <label className="block text-sm font-medium text-ink mb-1">Email</label>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Company</label>
-              <input
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                className={inputCls}
-              />
+              <label className="block text-sm font-medium text-ink mb-1">Company</label>
+              <input value={company} onChange={(e) => setCompany(e.target.value)} className={inputCls} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">Job Title</label>
+              <label className="block text-sm font-medium text-ink mb-1">Job Title</label>
               <input
                 value={jobTitle}
                 onChange={(e) => setJobTitle(e.target.value)}
@@ -185,7 +174,7 @@ export default function Settings() {
             <button
               type="submit"
               disabled={savingProfile}
-              className="px-5 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 disabled:opacity-60 transition-colors"
+              className="px-5 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary-dark disabled:opacity-60 transition-colors"
             >
               {savingProfile ? 'Saving…' : 'Save Profile'}
             </button>
@@ -193,18 +182,16 @@ export default function Settings() {
         </form>
       </section>
 
-      {/* Security / Change Password */}
-      <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+      {/* Change Password */}
+      <section className="bg-white rounded-2xl border border-line shadow-sm p-6">
         <div className="flex items-center gap-3 mb-5">
-          <KeyRound className="w-5 h-5 text-indigo-600" />
-          <h2 className="text-base font-semibold text-slate-800">Change Password</h2>
+          <KeyRound className="w-5 h-5 text-primary" />
+          <h2 className="text-base font-semibold text-ink">Change Password</h2>
         </div>
         <form onSubmit={handleChangePassword} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                Current Password
-              </label>
+              <label className="block text-sm font-medium text-ink mb-1">Current Password</label>
               <input
                 type="password"
                 required
@@ -214,9 +201,7 @@ export default function Settings() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-1">
-                New Password
-              </label>
+              <label className="block text-sm font-medium text-ink mb-1">New Password</label>
               <input
                 type="password"
                 required
@@ -231,7 +216,7 @@ export default function Settings() {
             <button
               type="submit"
               disabled={savingPassword}
-              className="px-5 py-2 bg-slate-800 text-white rounded-lg text-sm font-medium hover:bg-slate-900 disabled:opacity-60 transition-colors"
+              className="px-5 py-2 bg-ink text-white rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-60 transition-colors"
             >
               {savingPassword ? 'Updating…' : 'Update Password'}
             </button>
@@ -239,31 +224,25 @@ export default function Settings() {
         </form>
       </section>
 
-      {/* Theme */}
-      <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+      {/* Appearance */}
+      <section className="bg-white rounded-2xl border border-line shadow-sm p-6">
         <div className="flex items-center gap-3 mb-5">
-          <Sun className="w-5 h-5 text-indigo-600" />
-          <h2 className="text-base font-semibold text-slate-800">Appearance</h2>
+          <Sun className="w-5 h-5 text-primary" />
+          <h2 className="text-base font-semibold text-ink">Appearance</h2>
         </div>
 
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-medium text-slate-700">Dark Mode</p>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Switch between light and dark interface preference
-            </p>
+            <p className="text-sm font-medium text-ink">Dark Mode</p>
+            <p className="text-xs text-muted mt-0.5">Switch between light and dark interface preference</p>
           </div>
           <button
             type="button"
             onClick={() => void handleThemeSelect(!darkMode)}
-            className={`relative w-11 h-6 rounded-full transition-colors ${
-              darkMode ? 'bg-indigo-600' : 'bg-slate-200'
-            }`}
+            className={`relative w-11 h-6 rounded-full transition-colors ${darkMode ? 'bg-primary' : 'bg-page border border-line'}`}
           >
             <span
-              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                darkMode ? 'translate-x-5' : ''
-              }`}
+              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${darkMode ? 'translate-x-5' : ''}`}
             />
           </button>
         </div>
@@ -278,14 +257,14 @@ export default function Settings() {
                 onClick={() => void handleThemeSelect(theme === 'Dark')}
                 className={`flex items-center gap-2 p-3 rounded-xl border transition-colors text-sm font-medium ${
                   isSelected
-                    ? 'border-indigo-400 bg-indigo-50 text-indigo-700'
-                    : 'border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-slate-700'
+                    ? 'border-primary bg-primary-soft text-primary'
+                    : 'border-line hover:border-primary hover:bg-primary-soft text-ink'
                 }`}
               >
                 {theme === 'Light' ? (
                   <Sun className="w-4 h-4 text-amber-500" />
                 ) : (
-                  <Moon className="w-4 h-4 text-indigo-500" />
+                  <Moon className="w-4 h-4 text-primary" />
                 )}
                 {theme}
               </button>
@@ -294,35 +273,30 @@ export default function Settings() {
         </div>
       </section>
 
-      {/* Team Management (Admin & Manager) */}
+      {/* Team Management */}
       {(user?.role === 'ADMIN' || user?.role === 'MANAGER') && (
-        <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+        <section className="bg-white rounded-2xl border border-line shadow-sm p-6">
           <div className="flex items-center gap-3 mb-4">
-            <Shield className="w-5 h-5 text-indigo-600" />
-            <h2 className="text-base font-semibold text-slate-800">Team Management</h2>
+            <Shield className="w-5 h-5 text-primary" />
+            <h2 className="text-base font-semibold text-ink">Team Management</h2>
           </div>
 
           {loadingTeam ? (
-            <p className="text-sm text-slate-400">Loading team members…</p>
+            <p className="text-sm text-muted">Loading team members…</p>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-line">
               {teamUsers.map((member) => (
-                <div
-                  key={member.id}
-                  className="py-3 flex flex-wrap items-center justify-between gap-3"
-                >
+                <div key={member.id} className="py-3 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-medium text-slate-800">{member.fullName}</p>
-                    <p className="text-xs text-slate-400">{member.email}</p>
+                    <p className="text-sm font-medium text-ink">{member.fullName}</p>
+                    <p className="text-xs text-muted">{member.email}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <select
                       disabled={user.role !== 'ADMIN'}
                       value={member.role}
-                      onChange={(e) =>
-                        void handleRoleChange(member.id, e.target.value as UserRole)
-                      }
-                      className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs bg-white text-slate-700"
+                      onChange={(e) => void handleRoleChange(member.id, e.target.value as UserRole)}
+                      className="px-2.5 py-1 rounded-lg border border-line text-xs bg-white text-ink"
                     >
                       <option value="EMPLOYEE">EMPLOYEE</option>
                       <option value="MANAGER">MANAGER</option>
@@ -331,10 +305,8 @@ export default function Settings() {
                     <select
                       disabled={user.role !== 'ADMIN'}
                       value={member.status}
-                      onChange={(e) =>
-                        void handleStatusChange(member.id, e.target.value as AccountStatus)
-                      }
-                      className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs bg-white text-slate-700"
+                      onChange={(e) => void handleStatusChange(member.id, e.target.value as AccountStatus)}
+                      className="px-2.5 py-1 rounded-lg border border-line text-xs bg-white text-ink"
                     >
                       <option value="active">active</option>
                       <option value="inactive">inactive</option>
@@ -347,17 +319,16 @@ export default function Settings() {
         </section>
       )}
 
-      {/* API info */}
-      <section className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
-        <h2 className="text-base font-semibold text-slate-800 mb-3">API Configuration</h2>
-        <div className="bg-slate-50 rounded-lg px-4 py-3">
-          <p className="text-xs text-slate-500 font-mono">
+      {/* API Configuration */}
+      <section className="bg-white rounded-2xl border border-line shadow-sm p-6">
+        <h2 className="text-base font-semibold text-ink mb-3">API Configuration</h2>
+        <div className="bg-page rounded-lg px-4 py-3 border border-line">
+          <p className="text-xs text-muted font-mono">
             VITE_API_BASE_URL = {import.meta.env.VITE_API_BASE_URL ?? 'not set'}
           </p>
         </div>
-        <p className="text-xs text-slate-400 mt-2">
-          Update <code className="bg-slate-100 px-1 rounded">.env</code> to point to your backend
-          server.
+        <p className="text-xs text-muted mt-2">
+          Update <code className="bg-page px-1 rounded border border-line">.env</code> to point to your backend server.
         </p>
       </section>
     </div>
