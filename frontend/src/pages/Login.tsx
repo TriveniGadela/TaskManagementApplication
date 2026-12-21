@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import type { LoginPayload } from '../types/auth';
 
 const inputClass =
-  'h-12 w-full rounded-xl border border-line bg-white px-4 text-[15px] text-ink placeholder:text-muted/70 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20';
+  'h-12 w-full rounded-xl border border-line bg-white px-4 text-[15px] text-ink placeholder:text-muted/70 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20';
 
 export default function Login() {
   const { login } = useAuth();
@@ -28,7 +28,7 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-page px-4 py-10">
+    <div className="fixed inset-0 flex flex-col items-center justify-center bg-page px-4 overflow-y-auto">
       <div className="w-full max-w-[480px] rounded-[20px] border border-line bg-white p-10 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-primary">
@@ -82,7 +82,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="h-12 w-full rounded-xl bg-primary text-[15px] font-semibold text-white transition hover:bg-primary-dark disabled:opacity-60"
+            className="h-12 w-full rounded-xl bg-primary text-[15px] font-semibold text-white hover:bg-primary-dark disabled:opacity-60"
           >
             {isSubmitting ? 'Signing in…' : 'Sign in'}
           </button>
@@ -95,7 +95,7 @@ export default function Login() {
 
           <a
             href={`${import.meta.env.VITE_API_BASE_URL}/api/auth/google`}
-            className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-white text-[15px] font-semibold text-ink transition hover:bg-page"
+            className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-white text-[15px] font-semibold text-ink hover:bg-page"
           >
             <svg className="h-5 w-5" viewBox="0 0 24 24">
               <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
