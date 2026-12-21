@@ -36,4 +36,21 @@ export const authController = {
     await authService.changePassword(req.user!.id, currentPassword, newPassword);
     return sendSuccess(res, null, 200, 'Password changed successfully');
   }),
+
+  forgotPassword: asyncHandler(async (req, res: Response) => {
+    await authService.forgotPassword(req.body.email);
+    return sendSuccess(res, null, 200, 'If that email exists, a reset link has been sent');
+  }),
+
+  resetPassword: asyncHandler(async (req, res: Response) => {
+    const { token, newPassword } = req.body;
+    await authService.resetPassword(token, newPassword);
+    return sendSuccess(res, null, 200, 'Password reset successfully');
+  }),
+
+  googleCallback: asyncHandler(async (req, res: Response) => {
+    const result = req.user as { user: object; token: string };
+    const { env } = await import('../config/env');
+    res.redirect(`${env.FRONTEND_URL}/auth/google/success?token=${result.token}`);
+  }),
 };

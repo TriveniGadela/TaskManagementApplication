@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
+import passport from 'passport';
 
 import { env } from './config/env';
 import {
@@ -71,12 +72,8 @@ export function createApp() {
 
   // Request body parsing
   app.use(express.json({ limit: '1mb' }));
-  app.use(
-    express.urlencoded({
-      extended: true,
-      limit: '1mb',
-    })
-  );
+  app.use(express.urlencoded({ extended: true, limit: '1mb' }));
+  app.use(passport.initialize());
 
   // API routes
   app.use('/api', generalLimiter, apiRoutes);

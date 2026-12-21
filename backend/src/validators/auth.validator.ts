@@ -47,3 +47,15 @@ export const changePasswordSchema = z.object({
     .min(8, 'New password must be at least 8 characters')
     .max(128, 'New password cannot exceed 128 characters'),
 });
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Please provide a valid email address'),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, 'Token is required'),
+  newPassword: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(128, 'Password cannot exceed 128 characters'),
+});

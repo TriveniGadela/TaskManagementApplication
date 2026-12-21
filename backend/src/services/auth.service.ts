@@ -1,6 +1,8 @@
+import crypto from 'crypto';
 import { User } from '../models/User';
 import { ThemePreference } from '../types';
 import { ApiError } from '../utils/ApiError';
+import { sendPasswordResetEmail } from '../utils/email';
 import { signToken } from '../utils/jwt';
 
 interface RegisterInput {
@@ -122,5 +124,63 @@ export const authService = {
 
     user.password = newPassword;
     await user.save();
+  },
+
+  async forgotPassword(email: string) {
+    const user = await User.findOne({ email: email.toLowerCase() });
+    // Always return success to prevent email enumeration
+    if (!user) return;
+
+    const token = crypto.randomBytes(32).toString('hex');
+    user.resetPasswordToken = crypto.createHash('sha256').update(token).digest('hex');
+    user.resetPasswordExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
+    await user.save();
+
+    await sendPasswordResetEmail(user.email, token);
+  },
+
+  async resetPassword(token: string, newPassword: string) {
+    const hashed = crypto.createHash('sha256').update(token).digest('hex');
+    const user = await User.findOne({
+      resetPasswordToken: hashed,
+      resetPasswordExpires: { $gt: new Date() },
+    }).select('+resetPasswordToken +resetPasswordExpires');
+
+    if (!user) {
+      throw new ApiError(400, 'Reset token is invalid or has expired');
+    }
+
+    user.password = newPassword;
+    user.resetPasswordToken = undefined;
+    user.resetPasswordExpires = undefined;
+    await user.save();
+  },
+
+  async googleAuth(profile: { id: string; email: string; fullName: string; avatarUrl?: string }) {
+    let user = await User.findOne({ email: profile.email.toLowerCase() }).select('+googleId');
+
+    if (user) {
+      if (!user.googleId) {
+        user.googleId = profile.id;
+        await user.save();
+      }
+    } else {
+      user = await User.create({
+        fullName: profile.fullName,
+        email: profile.email.toLowerCase(),
+        googleId: profile.id,
+        avatarUrl: profile.avatarUrl || '',
+        role: 'EMPLOYEE',
+        company: 'Shnoor LLC',
+      });
+    }
+
+    const token = signToken({
+      sub: user._id.toString(),
+      email: user.email,
+      role: user.role,
+    });
+
+    return { user: user.toJSON(), token };
   },
 };
