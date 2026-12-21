@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, RequestHandler } from 'express';
 import { commentController } from '../controllers/comment.controller';
 import { taskController } from '../controllers/task.controller';
 import { authenticate } from '../middleware/auth.middleware';
@@ -15,7 +15,7 @@ import {
 
 const router = Router();
 
-router.use(authenticate);
+router.use(authenticate as unknown as RequestHandler);
 
 router.get('/', validate(taskQuerySchema, 'query'), taskController.list);
 router.post('/', validate(createTaskSchema), taskController.create);

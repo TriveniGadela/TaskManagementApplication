@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, RequestHandler } from 'express';
 import passport from 'passport';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import { authController } from '../controllers/auth.controller';
@@ -45,10 +45,10 @@ const router = Router();
 
 router.post('/register', authLimiter, validate(registerSchema), authController.register);
 router.post('/login', authLimiter, validate(loginSchema), authController.login);
-router.post('/logout', authenticate, authController.logout);
-router.get('/me', authenticate, authController.getMe);
-router.put('/profile', authenticate, validate(updateProfileSchema), authController.updateProfile);
-router.put('/change-password', authenticate, validate(changePasswordSchema), authController.changePassword);
+router.post('/logout', authenticate as unknown as RequestHandler, authController.logout);
+router.get('/me', authenticate as unknown as RequestHandler, authController.getMe);
+router.put('/profile', authenticate as unknown as RequestHandler, validate(updateProfileSchema), authController.updateProfile);
+router.put('/change-password', authenticate as unknown as RequestHandler, validate(changePasswordSchema), authController.changePassword);
 router.post('/forgot-password', authLimiter, validate(forgotPasswordSchema), authController.forgotPassword);
 router.post('/reset-password', authLimiter, validate(resetPasswordSchema), authController.resetPassword);
 
