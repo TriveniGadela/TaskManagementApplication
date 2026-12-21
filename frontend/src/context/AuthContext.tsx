@@ -1,3 +1,14 @@
+/**
+ * AuthContext.tsx
+ * Provides global authentication state and actions to the entire app.
+ * 
+ * Features:
+ * - Stores user profile and JWT token in localStorage
+ * - Automatically restores session on page refresh
+ * - Handles login, register, logout, and profile update
+ * - Listens for token expiry events and clears session automatically
+ */
+
 import {
   createContext,
   useCallback,
@@ -28,6 +39,10 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/**
+ * Read stored user profile from localStorage.
+ * Returns null if not found or JSON is invalid.
+ */
 function readStoredUser(): UserProfile | null {
   try {
     const raw = localStorage.getItem('user');
@@ -37,11 +52,18 @@ function readStoredUser(): UserProfile | null {
   }
 }
 
+/**
+ * AuthProvider — wraps the app and provides auth state to all children.
+ */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  // Initialize token and user from localStorage for session persistence
   const [token, setToken] = useState<string | null>(() => localStorage.getItem('token'));
   const [user, setUser] = useState<UserProfile | null>(() => readStoredUser());
   const [loading, setLoading] = useState<boolean>(() => Boolean(localStorage.getItem('token')));
 
+  /**
+   * Save user and token to both state and localStorage.
+   */
   const persistSession = useCallback((nextUser: UserProfile, nextToken: string) => {
     localStorage.setItem('token', nextToken);
     localStorage.setItem('user', JSON.stringify(nextUser));
@@ -49,6 +71,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(nextUser);
   }, []);
 
+  /**
+   * Remove user and token from state and localStorage (logout).
+   */
   const clearSession = useCallback(() => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -56,6 +81,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
+  /**
+   * Fetch latest user profile from backend using stored token.
+   * Called on app load to verify token is still valid.
+   */
   const refreshProfile = useCallback(async () => {
     if (!localStorage.getItem('token')) {
       setLoading(false);
@@ -66,12 +95,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem('user', JSON.stringify(profile));
       setUser(profile);
     } catch {
+      // Token is invalid or expired — clear session
       clearSession();
     } finally {
       setLoading(false);
     }
   }, [clearSession]);
 
+  // On mount, verify token by fetching user profile from backend
   useEffect(() => {
     if (token) {
       void refreshProfile();
@@ -80,6 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [token, refreshProfile]);
 
+  // Listen for token expiry events dispatched by the Axios interceptor
   useEffect(() => {
     const handleExpired = () => {
       clearSession();
@@ -89,6 +121,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('auth:expired', handleExpired);
   }, [clearSession]);
 
+  /**
+   * Login — calls auth API and persists session on success.
+   */
   const login = useCallback(
     async (payload: LoginPayload) => {
       const data = await authService.login(payload);
@@ -97,6 +132,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [persistSession]
   );
 
+  /**
+   * Register — calls auth API and persists session on success.
+   */
   const register = useCallback(
     async (payload: RegisterPayload) => {
       const data = await authService.register(payload);
@@ -105,6 +143,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [persistSession]
   );
 
+  /**
+   * Logout — calls backend logout endpoint and clears local session.
+   */
   const logout = useCallback(async () => {
     try {
       if (localStorage.getItem('token')) {
@@ -117,6 +158,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [clearSession]);
 
+  /**
+   * Update profile — calls API and updates local user state.
+   */
   const updateProfile = useCallback(async (payload: UpdateProfilePayload) => {
     const updated = await authService.updateProfile(payload);
     localStorage.setItem('user', JSON.stringify(updated));
@@ -143,6 +187,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/**
+ * useAuth — custom hook to access auth context.
+ * Must be used inside <AuthProvider>.
+ */
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');

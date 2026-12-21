@@ -1,9 +1,24 @@
+/**
+ * email.ts
+ * Handles sending emails using Resend (https://resend.com).
+ * Resend uses HTTPS API instead of SMTP — works on all hosting platforms including Render free tier.
+ */
+
 import { Resend } from 'resend';
 import { env } from '../config/env';
 
+// Initialize Resend client with API key from environment variables
 const resend = new Resend(env.RESEND_API_KEY);
 
+/**
+ * Send a password reset email to the user.
+ * - Builds a reset URL with the raw token as a query parameter
+ * - Sends an HTML email with a reset button and fallback link
+ * @param toEmail - Recipient email address
+ * @param resetToken - Raw (unhashed) reset token to include in the URL
+ */
 export async function sendPasswordResetEmail(toEmail: string, resetToken: string) {
+  // Build the reset link pointing to the frontend reset password page
   const resetUrl = `${env.FRONTEND_URL}/reset-password?token=${resetToken}`;
 
   try {
