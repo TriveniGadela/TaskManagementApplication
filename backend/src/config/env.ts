@@ -27,6 +27,7 @@ const envSchema = z.object({
   SMTP_FROM: z.string().default('TaskFlow <noreply@taskflow.com>'),
   FRONTEND_URL: z.string().default('http://localhost:5173'),
   BACKEND_URL: z.string().default('http://localhost:3000'),
+  RESEND_API_KEY: z.string().default(''),
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
 });

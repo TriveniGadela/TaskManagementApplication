@@ -1,22 +1,14 @@
-import nodemailer from 'nodemailer';
+import { Resend } from 'resend';
 import { env } from '../config/env';
 
-const transporter = nodemailer.createTransport({
-  host: env.SMTP_HOST,
-  port: env.SMTP_PORT,
-  secure: env.SMTP_PORT === 465,
-  auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
-  connectionTimeout: 10000,
-  greetingTimeout: 10000,
-  socketTimeout: 15000,
-});
+const resend = new Resend(env.RESEND_API_KEY);
 
 export async function sendPasswordResetEmail(toEmail: string, resetToken: string) {
   const resetUrl = `${env.FRONTEND_URL}/reset-password?token=${resetToken}`;
 
   try {
-    await transporter.sendMail({
-      from: env.SMTP_FROM,
+    await resend.emails.send({
+      from: 'TaskFlow <onboarding@resend.dev>',
       to: toEmail,
       subject: 'Reset your TaskFlow password',
       html: `
@@ -33,7 +25,7 @@ export async function sendPasswordResetEmail(toEmail: string, resetToken: string
       `,
     });
   } catch (err) {
-    console.error('SMTP error:', err);
+    console.error('Resend error:', err);
     throw err;
   }
 }
